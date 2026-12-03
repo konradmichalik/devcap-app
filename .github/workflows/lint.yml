@@ -2,6 +2,15 @@ name: Lint
 
 on:
   push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A same-repo PR triggers push and pull_request for one commit, one run is enough.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   rust:
@@ -43,3 +52,38 @@ jobs:
 
       - name: SwiftLint
         run: swiftlint lint --strict --reporter github-actions-logging
+
+  test:
+    name: Swift unit tests
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Cache cargo registry + build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            devcap-ffi/target
+          key: rust-test-${{ runner.arch }}-${{ hashFiles('devcap-ffi/Cargo.lock') }}
+          restore-keys: rust-test-${{ runner.arch }}-
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run tests
+        run: |
+          xcodebuild test \
+            -project DevcapApp.xcodeproj \
+            -scheme DevcapApp \
+            -destination 'platform=macOS' \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO

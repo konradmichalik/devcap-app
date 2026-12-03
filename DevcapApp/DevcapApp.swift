@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -8,9 +9,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didSet { runPendingShow() }
     }
     private var pendingShow = false
+    /// A second click while the first is still retrying would toggle the popup shut again.
+    private var isShowing = false
+    private let logger = Logger(subsystem: "com.konradmichalik.devcap", category: "url")
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard urls.contains(where: DevcapURL.isShow) else { return }
+        guard urls.contains(where: DevcapURL.isShow) else {
+            logger.notice("Ignored URL, not devcap://show")
+            return
+        }
+        logger.notice("Received devcap://show")
         pendingShow = true
         runPendingShow()
     }
@@ -19,9 +27,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func runPendingShow() {
         guard let appState, pendingShow else { return }
         pendingShow = false
-        guard !appState.isPopoverVisible else { return }
+        guard !appState.isPopoverOnScreen else {
+            logger.notice("Popover already on screen, nothing to do")
+            return
+        }
+        guard !isShowing else { return }
+        isShowing = true
         NSApp.activate(ignoringOtherApps: true)
-        Task { await clickStatusItemWhenReady() }
+        Task {
+            await clickStatusItemWhenReady()
+            isShowing = false
+        }
     }
 
     /// On a cold launch the status item window may not exist yet, so retry briefly.
@@ -30,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if clickStatusItem() { return }
             try? await Task.sleep(for: .milliseconds(200))
         }
+        logger.error("Status item not found, popover not opened")
     }
 
     /// MenuBarExtra has no public API to open its popup, so click the status item button.

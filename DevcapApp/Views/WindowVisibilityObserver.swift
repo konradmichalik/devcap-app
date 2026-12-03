@@ -4,7 +4,7 @@ import SwiftUI
 /// Reports whether the hosting window is visible. `onAppear` is not enough for a
 /// `MenuBarExtra` window: its content stays alive between openings.
 struct WindowVisibilityObserver: NSViewRepresentable {
-    var onChange: (Bool) -> Void
+    var onChange: (Bool, NSWindow) -> Void
 
     func makeNSView(context: Context) -> ObserverView {
         let view = ObserverView()
@@ -17,7 +17,7 @@ struct WindowVisibilityObserver: NSViewRepresentable {
     }
 
     final class ObserverView: NSView {
-        var onChange: ((Bool) -> Void)?
+        var onChange: ((Bool, NSWindow) -> Void)?
         private var observer: NSObjectProtocol?
 
         override func viewDidMoveToWindow() {
@@ -33,9 +33,9 @@ struct WindowVisibilityObserver: NSViewRepresentable {
             ) { [weak self, weak window] _ in
                 guard let window else { return }
                 let isVisible = window.occlusionState.contains(.visible)
-                MainActor.assumeIsolated { self?.onChange?(isVisible) }
+                MainActor.assumeIsolated { self?.onChange?(isVisible, window) }
             }
-            onChange?(window.occlusionState.contains(.visible))
+            onChange?(window.occlusionState.contains(.visible), window)
         }
     }
 }

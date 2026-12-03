@@ -42,7 +42,7 @@ The Xcode scheme runs `cargo build --release` as a pre-build script, so `Cmd+R` 
 cd devcap-ffi && cargo test
 ```
 
-Swift unit tests live in `DevcapAppTests/` and run through the `DevcapApp` scheme in Xcode (or `xcodebuild test`). CI does not run tests, only the linters.
+Swift unit tests live in `DevcapAppTests/` and run through the `DevcapApp` scheme in Xcode (or `xcodebuild test`). CI (`.github/workflows/lint.yml`) runs them with the linters on every push and pull request.
 
 ## Code style and linting
 
@@ -52,7 +52,7 @@ make lint-rust    # cargo fmt --check, cargo clippy -- -D warnings
 make lint-swift   # swiftlint lint --strict
 ```
 
-- CI (`.github/workflows/lint.yml`) runs the same Rust and SwiftLint checks on every push
+- CI (`.github/workflows/lint.yml`) runs the same Rust and SwiftLint checks on every push and pull request
 - Clippy denies `unwrap_used` and `todo`, warns on `expect_used` and `dbg_macro`
 - SwiftLint (`.swiftlint.yml`) opts in to `force_unwrapping` among others. Line length warns at 150, function bodies at 50 lines, files at 400 lines
 

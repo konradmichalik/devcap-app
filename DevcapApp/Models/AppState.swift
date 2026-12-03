@@ -99,7 +99,7 @@ final class AppState: ObservableObject {
         scanPulse.start()
         let scanKey = "\(scanPath)|\(period)"
         Task.detached { [scanPath, period] in
-            let results = DevcapBridge.scan(path: scanPath, period: period, author: nil)
+            let results = Self.measuredScan(path: scanPath, period: period, source: "refresh")
             await MainActor.run { [weak self] in
                 // A newer refresh started meanwhile, its result is the one to keep.
                 guard let self, generation == self.refreshGeneration else { return }
@@ -118,6 +118,19 @@ final class AppState: ObservableObject {
                 self.lastRefresh = Date()
             }
         }
+    }
+
+    /// One log line per scan, to learn from real setups whether the scan design needs work.
+    nonisolated private static func measuredScan(path: String, period: String, source: String) -> [ProjectLog] {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let results = DevcapBridge.scan(path: path, period: period, author: nil)
+        let milliseconds = Int(start.duration(to: clock.now) / .milliseconds(1))
+        // `notice` is persisted, `info` is not, and the numbers are collected over days.
+        scanLogger.notice(
+            "Scan \(source, privacy: .public): \(milliseconds) ms, period \(period, privacy: .public), \(results.count) projects"
+        )
+        return results
     }
 
     func applySort() {
@@ -164,7 +177,7 @@ final class AppState: ObservableObject {
         exportTask?.cancel()
         exportTask = Task.detached { [scanPath] in
             let payload = ExportService.buildPayload(ttlSeconds: Int(interval) + 60) { period in
-                DevcapBridge.scan(path: scanPath, period: period, author: nil)
+                Self.measuredScan(path: scanPath, period: period, source: "export")
             }
             guard !Task.isCancelled else { return }
             do {
@@ -192,5 +205,6 @@ final class AppState: ObservableObject {
         }
     }
 
+    nonisolated(unsafe) private static let scanLogger = Logger(subsystem: "com.konradmichalik.devcap", category: "scan")
     nonisolated(unsafe) private static let exportLogger = Logger(subsystem: "com.konradmichalik.devcap", category: "export")
 }

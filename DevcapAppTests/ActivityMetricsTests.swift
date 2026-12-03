@@ -155,7 +155,7 @@ final class ActivityMetricsTests: XCTestCase {
     func testFreshProjectsAreEmptyOnFirstLoad() {
         let current = [project("one", branches: [[commit("a", "2026-10-14T09:00:00Z")]])]
 
-        XCTAssertTrue(ActivityMetrics.freshProjectIDs(previous: [], current: current).isEmpty)
+        XCTAssertTrue(ActivityMetrics.freshProjectIDs(previous: nil, current: current).isEmpty)
     }
 
     func testFreshProjectsFlagNewCommitsAndNewProjects() {

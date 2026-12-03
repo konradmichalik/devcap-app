@@ -98,10 +98,11 @@ enum ActivityMetrics {
         return formatter.string(from: day)
     }
 
-    /// Projects with a commit the previous scan did not contain. The first scan
-    /// of a period has nothing to compare against, so it flags nothing.
-    static func freshProjectIDs(previous: [ProjectLog], current: [ProjectLog]) -> Set<String> {
-        guard !previous.isEmpty else { return [] }
+    /// Projects with a commit the previous scan did not contain. `previous` is `nil`
+    /// when there is no comparable scan, which flags nothing. An empty scan is a
+    /// valid baseline: everything after it is new.
+    static func freshProjectIDs(previous: [ProjectLog]?, current: [ProjectLog]) -> Set<String> {
+        guard let previous else { return [] }
 
         let known = Dictionary(
             previous.map { ($0.id, Set($0.branches.flatMap(\.commits).map(\.hash))) },

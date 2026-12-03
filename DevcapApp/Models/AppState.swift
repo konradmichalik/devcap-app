@@ -14,6 +14,7 @@ final class AppState: ObservableObject {
     @Published private(set) var activity: [DayActivity] = []
     @Published private(set) var freshProjectIDs: Set<String> = []
     @Published private(set) var hasUnseenChanges = false
+    @Published private(set) var scanError: String?
 
     @AppStorage("scanPath") var scanPath = ""
     @AppStorage("period") var period = "today"
@@ -33,7 +34,9 @@ final class AppState: ObservableObject {
     let scanPulse = ScanPulse()
     private var freshness = FreshnessTracker()
     private var refreshGeneration = 0
-    private(set) var isPopoverVisible = false
+    /// The popover's window, read on demand instead of mirroring its visibility in a flag.
+    weak var popoverWindow: NSWindow?
+    var isPopoverOnScreen: Bool { popoverWindow?.isVisible ?? false }
     private var timer: AnyCancellable?
     private var exportTimer: AnyCancellable?
     private var exportTask: Task<Void, Never>?
@@ -63,12 +66,10 @@ final class AppState: ObservableObject {
     }
 
     func popoverDidAppear() {
-        isPopoverVisible = true
         hasUnseenChanges = false
-    }
-
-    func popoverDidDisappear() {
-        isPopoverVisible = false
+        if RefreshPolicy.shouldRefreshOnOpen(lastRefresh: lastRefresh, isLoading: isLoading, now: Date()) {
+            refresh()
+        }
     }
 
     func toggleExpansion() {
@@ -98,26 +99,46 @@ final class AppState: ObservableObject {
         isLoading = true
         scanPulse.start()
         let scanKey = "\(scanPath)|\(period)"
+        let now = Date()
         Task.detached { [scanPath, period] in
-            let results = DevcapBridge.scan(path: scanPath, period: period, author: nil)
+            let outcome = DevcapBridge.scan(path: scanPath, period: period, author: nil)
+                .map { ActivityMetrics.trimmedToPeriod($0, period: period, now: now, calendar: .current) }
             await MainActor.run { [weak self] in
                 // A newer refresh started meanwhile, its result is the one to keep.
                 guard let self, generation == self.refreshGeneration else { return }
-                let now = Date()
-                self.freshProjectIDs = self.freshness.fresh(in: results, key: scanKey)
-                if !self.freshProjectIDs.isEmpty && !self.isPopoverVisible {
-                    self.hasUnseenChanges = true
+                switch outcome {
+                case .success(let results):
+                    self.apply(results, period: period, scanKey: scanKey, now: now)
+                    self.lastRefresh = Date()
+                case .failure(let failure):
+                    self.apply(failure)
                 }
-                self.activity = zip(
-                    ActivityMetrics.bucketDays(period: period, now: now, calendar: .current),
-                    ActivityMetrics.dailyCounts(results, period: period, now: now, calendar: .current)
-                ).map(DayActivity.init)
-                self.projects = self.sorted(results)
                 self.isLoading = false
                 self.scanPulse.stop()
-                self.lastRefresh = Date()
             }
         }
+    }
+
+    private func apply(_ results: [ProjectLog], period: String, scanKey: String, now: Date) {
+        scanError = nil
+        freshProjectIDs = freshness.fresh(in: results, key: scanKey)
+        if !freshProjectIDs.isEmpty && !isPopoverOnScreen {
+            hasUnseenChanges = true
+        }
+        activity = zip(
+            ActivityMetrics.bucketDays(period: period, now: now, calendar: .current),
+            ActivityMetrics.dailyCounts(results, period: period, now: now, calendar: .current)
+        ).map(DayActivity.init)
+        projects = sorted(results)
+    }
+
+    /// A failed scan is not an empty baseline: the freshness tracker keeps its last real scan.
+    private func apply(_ failure: ScanFailure) {
+        Self.scanLogger.error("Scan failed: \(failure.message)")
+        scanError = failure.message
+        freshProjectIDs = []
+        activity = []
+        projects = []
     }
 
     func applySort() {
@@ -163,8 +184,19 @@ final class AppState: ObservableObject {
         let interval = exportInterval
         exportTask?.cancel()
         exportTask = Task.detached { [scanPath] in
+            var failure: ScanFailure?
             let payload = ExportService.buildPayload(ttlSeconds: Int(interval) + 60) { period in
-                DevcapBridge.scan(path: scanPath, period: period, author: nil)
+                switch DevcapBridge.scan(path: scanPath, period: period, author: nil) {
+                case .success(let projects): return projects
+                case .failure(let error):
+                    failure = error
+                    return []
+                }
+            }
+            // An empty payload would replace the last good export with data that looks real.
+            if let failure {
+                Self.exportLogger.error("Export skipped, scan failed: \(failure.message)")
+                return
             }
             guard !Task.isCancelled else { return }
             do {
@@ -192,5 +224,6 @@ final class AppState: ObservableObject {
         }
     }
 
+    nonisolated(unsafe) private static let scanLogger = Logger(subsystem: "com.konradmichalik.devcap", category: "scan")
     nonisolated(unsafe) private static let exportLogger = Logger(subsystem: "com.konradmichalik.devcap", category: "export")
 }

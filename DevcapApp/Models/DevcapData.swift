@@ -28,10 +28,16 @@ struct Commit: Codable, Identifiable {
     var id: String { hash }
 
     var displayMessage: String {
-        if let rest = message.split(separator: ":", maxSplits: 1).last {
-            return rest.trimmingCharacters(in: .whitespaces)
+        // devcap-core also assigns a type to messages like `fix (typo) see: x`,
+        // so strip only a real `type(scope):` prefix.
+        guard let commitType, message.hasPrefix(commitType) else { return message }
+        var rest = message.dropFirst(commitType.count)
+        if rest.hasPrefix("("), let close = rest.firstIndex(of: ")") {
+            rest = rest[close...].dropFirst()
         }
-        return message
+        guard rest.hasPrefix(":") else { return message }
+        let text = rest.dropFirst().trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? message : text
     }
 
     enum CodingKeys: String, CodingKey {

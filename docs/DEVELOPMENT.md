@@ -22,10 +22,10 @@ SwiftUI (MenuBarExtra, .window style)
 
 ### Data flow
 
-1. `AppState.refresh()` calls `DevcapBridge.scan(path, period, author)`
-2. Bridge calls C FFI function `devcap_scan()` → returns JSON string
-3. JSON is decoded into `[ProjectLog]` (Swift `Codable` structs)
-4. `AppState` derives the daily activity series and the projects with new commits from the result
+1. `AppState.refresh()` calls `DevcapBridge.scan(path, period, author)`, which first checks that the scan folder exists
+2. Bridge calls C FFI function `devcap_scan()` → returns a JSON envelope, `{"ok":true,"projects":[…]}` or `{"ok":false,"error":"…"}`
+3. The envelope is decoded into `Result<[ProjectLog], ScanFailure>`. A panic in the scan comes back as an error, never as a crash
+4. On success `AppState` derives the daily activity series and the projects with new commits. On failure it keeps `scanError`, logs it under the `scan` category and the popover shows it instead of "No commits"
 5. SwiftUI views render the tree via `@Published` properties
 
 ### FFI boundary
@@ -34,7 +34,7 @@ Rust exposes three C functions via `devcap-ffi/src/lib.rs`:
 
 | Function | Purpose |
 |----------|---------|
-| `devcap_scan` | Scan repos, return JSON `Vec<ProjectLog>` |
+| `devcap_scan` | Scan repos, return a JSON envelope with `Vec<ProjectLog>` or an error |
 | `devcap_default_author` | Get `git config user.name` |
 | `devcap_free_string` | Free returned C strings |
 
@@ -66,6 +66,7 @@ DevcapApp/
 │   ├── ActivityMetrics.swift  Compact counts, daily buckets, day groups, change detection
 │   ├── FreshnessTracker.swift Compares a scan with the previous one for the same folder and period
 │   ├── MenubarIconState.swift Which state the menubar icon shows
+│   ├── RefreshPolicy.swift    When opening the popover refreshes data older than two minutes
 │   ├── ExportService.swift    data.json snapshot for external apps
 │   └── ...                    Project sorting, terminal launching, web URL helpers
 ├── Support/
@@ -193,7 +194,7 @@ Key rules:
 ## Key design decisions
 
 - **LSUIElement**: app has no Dock icon, menubar-only via `MenuBarExtra`
-- **URL scheme**: `devcap://show` is handled in `AppDelegate.application(_:open:)`. `MenuBarExtra` has no public API to open its popup, so the handler clicks the status item button, found through the private `StatusBar` window class like the right-click menu. A URL that launches the app is held until the menubar label has set `appState`
+- **URL scheme**: `devcap://show` is handled in `AppDelegate.application(_:open:)`. `MenuBarExtra` has no public API to open its popup, so the handler clicks the status item button, found through the private `StatusBar` window class like the right-click menu. The click is skipped while the popup window is on screen or a previous click is still retrying. A URL that launches the app is held until the menubar label has set `appState`
 - **JSON over FFI**: Rust serializes to JSON, Swift decodes. Simple, no complex C structs
 - **XcodeGen**: `project.yml` is the source of truth, `.xcodeproj` is generated
 - **Rayon**: parallel repo scanning in the FFI layer for performance

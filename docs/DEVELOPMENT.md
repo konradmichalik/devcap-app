@@ -22,10 +22,10 @@ SwiftUI (MenuBarExtra, .window style)
 
 ### Data flow
 
-1. `AppState.refresh()` calls `DevcapBridge.scan(path, period, author)`
-2. Bridge calls C FFI function `devcap_scan()` → returns JSON string
-3. JSON is decoded into `[ProjectLog]` (Swift `Codable` structs)
-4. `AppState` derives the daily activity series and the projects with new commits from the result
+1. `AppState.refresh()` calls `DevcapBridge.scan(path, period, author)`, which first checks that the scan folder exists
+2. Bridge calls C FFI function `devcap_scan()` → returns a JSON envelope, `{"ok":true,"projects":[…]}` or `{"ok":false,"error":"…"}`
+3. The envelope is decoded into `Result<[ProjectLog], ScanFailure>`. A panic in the scan comes back as an error, never as a crash
+4. On success `AppState` derives the daily activity series and the projects with new commits. On failure it keeps `scanError`, logs it under the `scan` category and the popover shows it instead of "No commits"
 5. SwiftUI views render the tree via `@Published` properties
 
 ### FFI boundary
@@ -34,7 +34,7 @@ Rust exposes three C functions via `devcap-ffi/src/lib.rs`:
 
 | Function | Purpose |
 |----------|---------|
-| `devcap_scan` | Scan repos, return JSON `Vec<ProjectLog>` |
+| `devcap_scan` | Scan repos, return a JSON envelope with `Vec<ProjectLog>` or an error |
 | `devcap_default_author` | Get `git config user.name` |
 | `devcap_free_string` | Free returned C strings |
 

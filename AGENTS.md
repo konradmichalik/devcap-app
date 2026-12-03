@@ -20,7 +20,7 @@ devcap.app is a macOS menubar app that scans local git repositories and shows a 
 - `project.yml`: XcodeGen definition and source of truth. `DevcapApp.xcodeproj` is generated from it
 - `docs/`: `DEVELOPMENT.md`, `RELEASE.md`
 
-Data flow: `AppState` calls `DevcapBridge.scan()`, which calls `devcap_scan()` over FFI and decodes the returned JSON into `ProjectLog`, `BranchLog` and `Commit`. Rust emits `snake_case` keys (`commit_type`, `relative_time`), mapped in Swift via `CodingKeys`. Period values: `today`, `yesterday`, `week`, `7d`.
+Data flow: `AppState` calls `DevcapBridge.scan()`, which calls `devcap_scan()` over FFI and decodes the returned JSON into `ProjectLog`, `BranchLog` and `Commit`. Rust emits `snake_case` keys (`commit_type`, `relative_time`), mapped in Swift via `CodingKeys`. Period values: `today`, `yesterday`, `week`, `7d`. devcap-core resolves `7d` to a rolling 168 hours, so `ActivityMetrics.trimmedToPeriod` cuts that result to the seven calendar days the chart shows.
 
 ## Development commands
 

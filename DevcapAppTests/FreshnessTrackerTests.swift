@@ -45,4 +45,21 @@ final class FreshnessTrackerTests: XCTestCase {
 
         XCTAssertTrue(tracker.fresh(in: [project("one", hashes: ["a"])], key: "k").isEmpty)
     }
+
+    func testScanWithCommitsAfterEmptyScanFlagsThem() {
+        var tracker = FreshnessTracker()
+        _ = tracker.fresh(in: [], key: "~/Sites|today")
+
+        let fresh = tracker.fresh(in: [project("one", hashes: ["a"])], key: "~/Sites|today")
+
+        XCTAssertEqual(fresh, ["/tmp/one"])
+    }
+
+    func testFirstScanAfterKeyChangeFlagsNothingEvenIfPreviousWasEmpty() {
+        var tracker = FreshnessTracker()
+        _ = tracker.fresh(in: [], key: "~/Sites|today")
+
+        XCTAssertTrue(tracker.fresh(in: [project("one", hashes: ["a"])], key: "~/Sites|yesterday").isEmpty)
+        XCTAssertEqual(tracker.fresh(in: [project("one", hashes: ["b", "a"])], key: "~/Sites|yesterday"), ["/tmp/one"])
+    }
 }

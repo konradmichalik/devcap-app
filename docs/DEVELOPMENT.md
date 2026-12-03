@@ -66,6 +66,7 @@ DevcapApp/
 │   ├── ActivityMetrics.swift  Compact counts, daily buckets, day groups, change detection
 │   ├── FreshnessTracker.swift Compares a scan with the previous one for the same folder and period
 │   ├── MenubarIconState.swift Which state the menubar icon shows
+│   ├── RefreshPolicy.swift    When opening the popover refreshes data older than two minutes
 │   ├── ExportService.swift    data.json snapshot for external apps
 │   └── ...                    Project sorting, terminal launching, web URL helpers
 ├── Support/

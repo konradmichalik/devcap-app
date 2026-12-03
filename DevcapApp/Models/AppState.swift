@@ -66,6 +66,9 @@ final class AppState: ObservableObject {
 
     func popoverDidAppear() {
         hasUnseenChanges = false
+        if RefreshPolicy.shouldRefreshOnOpen(lastRefresh: lastRefresh, isLoading: isLoading, now: Date()) {
+            refresh()
+        }
     }
 
     func toggleExpansion() {

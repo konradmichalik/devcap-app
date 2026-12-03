@@ -36,6 +36,8 @@ struct MenubarView: View {
 
             if appState.isLoading && appState.projects.isEmpty {
                 loadingView
+            } else if let error = appState.scanError {
+                errorView(error)
             } else if appState.projects.isEmpty {
                 emptyView
             } else {
@@ -191,6 +193,33 @@ struct MenubarView: View {
             Spacer()
         }
         .frame(height: 80)
+    }
+
+    private func errorView(_ message: String) -> some View {
+        VStack(spacing: 4) {
+            DevcapGlyph(
+                size: 44,
+                tint: Color.secondary.opacity(0.7),
+                accent: Color.orange.opacity(0.6)
+            )
+            Text("Scan failed")
+                .font(.system(size: 14, weight: .semibold))
+                .padding(.top, 8)
+            Text(message)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Button("Open Settings") {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                openSettings()
+            }
+            .padding(.top, 12)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 40)
+        .padding(.vertical, 28)
+        .frame(maxWidth: .infinity)
     }
 
     private var emptyView: some View {

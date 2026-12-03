@@ -27,6 +27,7 @@
 		725776ED67DCB682FEA6981F /* WebURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3350B2D343DF67923A25D83 /* WebURL.swift */; };
 		762EB505A833C6157D59DC40 /* DevcapBrand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 709E728A69BCAE1F244BF117 /* DevcapBrand.swift */; };
 		7E3917923C4AABA4113A171C /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5CFA946A232A2F166D02FB /* AppState.swift */; };
+		8238649E10E34FEECFF7C897 /* DevcapBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0023CD0114D36E37698AB5B9 /* DevcapBridgeTests.swift */; };
 		8A6DAA827023F4577F2A3F3F /* MenubarIconState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 289B6D7913695805CC60773E /* MenubarIconState.swift */; };
 		9B39365BF4CB9CDCB628E97A /* TerminalLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C472B1005F2F51515DF2C0B /* TerminalLauncher.swift */; };
 		A56622A8979E6B9229D062A3 /* DevcapURLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF6AF7D8F6A7AA01D88F8B65 /* DevcapURLTests.swift */; };
@@ -58,6 +59,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0023CD0114D36E37698AB5B9 /* DevcapBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevcapBridgeTests.swift; sourceTree = "<group>"; };
 		0795567F64C1C4B25423054E /* ProjectSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectSection.swift; sourceTree = "<group>"; };
 		0DA67095262C73BD54739C73 /* CommitDisplayMessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommitDisplayMessageTests.swift; sourceTree = "<group>"; };
 		0DB8097A8FDC05DA90D14C22 /* MenubarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenubarView.swift; sourceTree = "<group>"; };
@@ -177,6 +179,7 @@
 			children = (
 				3BC5A04D50AF7A4237F679B7 /* ActivityMetricsTests.swift */,
 				0DA67095262C73BD54739C73 /* CommitDisplayMessageTests.swift */,
+				0023CD0114D36E37698AB5B9 /* DevcapBridgeTests.swift */,
 				FF6AF7D8F6A7AA01D88F8B65 /* DevcapURLTests.swift */,
 				50F53557923CC1C946469E6A /* ExportLocationTests.swift */,
 				A19F73E8088351EFC427F7F1 /* ExportServiceTests.swift */,
@@ -359,6 +362,7 @@
 			files = (
 				3A984E8DFF603D4E3A8D8D8A /* ActivityMetricsTests.swift in Sources */,
 				56C652343039FDBC5C686574 /* CommitDisplayMessageTests.swift in Sources */,
+				8238649E10E34FEECFF7C897 /* DevcapBridgeTests.swift in Sources */,
 				A56622A8979E6B9229D062A3 /* DevcapURLTests.swift in Sources */,
 				B5ADC8F561364369AA1A17F7 /* ExportLocationTests.swift in Sources */,
 				58077332AC3FEF772C7A8F9C /* ExportServiceTests.swift in Sources */,

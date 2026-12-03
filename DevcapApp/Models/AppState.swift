@@ -33,7 +33,9 @@ final class AppState: ObservableObject {
     let scanPulse = ScanPulse()
     private var freshness = FreshnessTracker()
     private var refreshGeneration = 0
-    private(set) var isPopoverVisible = false
+    /// The popover's window, read on demand instead of mirroring its visibility in a flag.
+    weak var popoverWindow: NSWindow?
+    var isPopoverOnScreen: Bool { popoverWindow?.isVisible ?? false }
     private var timer: AnyCancellable?
     private var exportTimer: AnyCancellable?
     private var exportTask: Task<Void, Never>?
@@ -63,12 +65,7 @@ final class AppState: ObservableObject {
     }
 
     func popoverDidAppear() {
-        isPopoverVisible = true
         hasUnseenChanges = false
-    }
-
-    func popoverDidDisappear() {
-        isPopoverVisible = false
     }
 
     func toggleExpansion() {
@@ -108,7 +105,7 @@ final class AppState: ObservableObject {
                 // A newer refresh started meanwhile, its result is the one to keep.
                 guard let self, generation == self.refreshGeneration else { return }
                 self.freshProjectIDs = self.freshness.fresh(in: results, key: scanKey)
-                if !self.freshProjectIDs.isEmpty && !self.isPopoverVisible {
+                if !self.freshProjectIDs.isEmpty && !self.isPopoverOnScreen {
                     self.hasUnseenChanges = true
                 }
                 self.activity = zip(

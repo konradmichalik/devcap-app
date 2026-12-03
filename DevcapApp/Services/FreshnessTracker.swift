@@ -8,7 +8,7 @@ struct FreshnessTracker {
     private var projects: [ProjectLog] = []
 
     mutating func fresh(in current: [ProjectLog], key: String) -> Set<String> {
-        let previous = self.key == key ? projects : []
+        let previous = self.key == key ? projects : nil
         self.key = key
         projects = current
         return ActivityMetrics.freshProjectIDs(previous: previous, current: current)

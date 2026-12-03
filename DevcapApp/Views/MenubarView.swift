@@ -54,8 +54,9 @@ struct MenubarView: View {
         )
         .background(WindowSizer(contentHeight: windowContentHeight))
         .onPreferenceChange(WindowHeightKey.self) { windowContentHeight = $0 }
-        .background(WindowVisibilityObserver { isVisible in
-            isVisible ? appState.popoverDidAppear() : appState.popoverDidDisappear()
+        .background(WindowVisibilityObserver { isVisible, window in
+            appState.popoverWindow = window
+            if isVisible { appState.popoverDidAppear() }
         })
     }
 

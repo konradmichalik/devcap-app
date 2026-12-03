@@ -22,7 +22,7 @@ Native macOS menubar app for <a href="https://github.com/konradmichalik/devcap">
 - **At a glance**: commit totals, the age of each project's last commit and, for Week and 7 Days, a chart of commits per day
 - **Conventional commit types**: `feat`, `fix`, `refactor` and others in color, plus added and removed lines per project and, on hover, per commit
 - **Flexible time periods**: Today, Yesterday, Week and 7 Days
-- **Auto-refresh**: off, or every 5, 15 or 30 minutes
+- **Auto-refresh**: off, or every 5, 15 or 30 minutes. Opening the popover also refreshes data older than two minutes
 - **Context menus**: open a project in Finder, Terminal or the browser, copy a path, branch name, commit hash or message
 - **Parallel scanning**: powered by [rayon](https://github.com/rayon-rs/rayon) via devcap-core
 - **Export for external apps** _(opt-in)_: writes a small `data.json` snapshot on an interval, see [Export](#export-data-for-external-apps)

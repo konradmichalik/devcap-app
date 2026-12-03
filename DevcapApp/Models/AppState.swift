@@ -65,6 +65,9 @@ final class AppState: ObservableObject {
     func popoverDidAppear() {
         isPopoverVisible = true
         hasUnseenChanges = false
+        if RefreshPolicy.shouldRefreshOnOpen(lastRefresh: lastRefresh, isLoading: isLoading, now: Date()) {
+            refresh()
+        }
     }
 
     func popoverDidDisappear() {

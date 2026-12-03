@@ -118,7 +118,7 @@ Or open `DevcapApp.xcodeproj` in Xcode and press `Cmd+R`: the pre-build script r
 xcodebuild test -project DevcapApp.xcodeproj -scheme DevcapApp -destination 'platform=macOS'
 ```
 
-Add `-only-testing:DevcapAppTests/ActivityMetricsTests` to run one test class. CI runs the linters only, not the tests.
+Add `-only-testing:DevcapAppTests/ActivityMetricsTests` to run one test class. CI runs the same tests on every push and pull request.
 
 ## Brand assets
 
@@ -155,7 +155,7 @@ cd devcap-ffi && cargo tree -p devcap-core
 
 ## Linting
 
-All linters run in CI on every push (`.github/workflows/lint.yml`).
+All linters and the Swift unit tests run in CI on every push and pull request (`.github/workflows/lint.yml`).
 
 ### Run all linters
 

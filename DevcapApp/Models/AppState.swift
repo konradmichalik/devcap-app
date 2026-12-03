@@ -34,7 +34,9 @@ final class AppState: ObservableObject {
     let scanPulse = ScanPulse()
     private var freshness = FreshnessTracker()
     private var refreshGeneration = 0
-    private(set) var isPopoverVisible = false
+    /// The popover's window, read on demand instead of mirroring its visibility in a flag.
+    weak var popoverWindow: NSWindow?
+    var isPopoverOnScreen: Bool { popoverWindow?.isVisible ?? false }
     private var timer: AnyCancellable?
     private var exportTimer: AnyCancellable?
     private var exportTask: Task<Void, Never>?
@@ -64,12 +66,10 @@ final class AppState: ObservableObject {
     }
 
     func popoverDidAppear() {
-        isPopoverVisible = true
         hasUnseenChanges = false
-    }
-
-    func popoverDidDisappear() {
-        isPopoverVisible = false
+        if RefreshPolicy.shouldRefreshOnOpen(lastRefresh: lastRefresh, isLoading: isLoading, now: Date()) {
+            refresh()
+        }
     }
 
     func toggleExpansion() {
@@ -99,14 +99,16 @@ final class AppState: ObservableObject {
         isLoading = true
         scanPulse.start()
         let scanKey = "\(scanPath)|\(period)"
+        let now = Date()
         Task.detached { [scanPath, period] in
             let outcome = DevcapBridge.scan(path: scanPath, period: period, author: nil)
+                .map { ActivityMetrics.trimmedToPeriod($0, period: period, now: now, calendar: .current) }
             await MainActor.run { [weak self] in
                 // A newer refresh started meanwhile, its result is the one to keep.
                 guard let self, generation == self.refreshGeneration else { return }
                 switch outcome {
                 case .success(let results):
-                    self.apply(results, period: period, scanKey: scanKey)
+                    self.apply(results, period: period, scanKey: scanKey, now: now)
                     self.lastRefresh = Date()
                 case .failure(let failure):
                     self.apply(failure)
@@ -117,11 +119,10 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func apply(_ results: [ProjectLog], period: String, scanKey: String) {
-        let now = Date()
+    private func apply(_ results: [ProjectLog], period: String, scanKey: String, now: Date) {
         scanError = nil
         freshProjectIDs = freshness.fresh(in: results, key: scanKey)
-        if !freshProjectIDs.isEmpty && !isPopoverVisible {
+        if !freshProjectIDs.isEmpty && !isPopoverOnScreen {
             hasUnseenChanges = true
         }
         activity = zip(

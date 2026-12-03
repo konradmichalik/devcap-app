@@ -66,6 +66,7 @@ DevcapApp/
 │   ├── ActivityMetrics.swift  Compact counts, daily buckets, day groups, change detection
 │   ├── FreshnessTracker.swift Compares a scan with the previous one for the same folder and period
 │   ├── MenubarIconState.swift Which state the menubar icon shows
+│   ├── RefreshPolicy.swift    When opening the popover refreshes data older than two minutes
 │   ├── ExportService.swift    data.json snapshot for external apps
 │   └── ...                    Project sorting, terminal launching, web URL helpers
 ├── Support/
@@ -193,7 +194,7 @@ Key rules:
 ## Key design decisions
 
 - **LSUIElement**: app has no Dock icon, menubar-only via `MenuBarExtra`
-- **URL scheme**: `devcap://show` is handled in `AppDelegate.application(_:open:)`. `MenuBarExtra` has no public API to open its popup, so the handler clicks the status item button, found through the private `StatusBar` window class like the right-click menu. A URL that launches the app is held until the menubar label has set `appState`
+- **URL scheme**: `devcap://show` is handled in `AppDelegate.application(_:open:)`. `MenuBarExtra` has no public API to open its popup, so the handler clicks the status item button, found through the private `StatusBar` window class like the right-click menu. The click is skipped while the popup window is on screen or a previous click is still retrying. A URL that launches the app is held until the menubar label has set `appState`
 - **JSON over FFI**: Rust serializes to JSON, Swift decodes. Simple, no complex C structs
 - **XcodeGen**: `project.yml` is the source of truth, `.xcodeproj` is generated
 - **Rayon**: parallel repo scanning in the FFI layer for performance

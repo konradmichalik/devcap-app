@@ -101,7 +101,7 @@ final class AppState: ObservableObject {
         let scanKey = "\(scanPath)|\(period)"
         let now = Date()
         Task.detached { [scanPath, period] in
-            let outcome = DevcapBridge.scan(path: scanPath, period: period, author: nil)
+            let outcome = Self.measuredScan(path: scanPath, period: period, source: "refresh")
                 .map { ActivityMetrics.trimmedToPeriod($0, period: period, now: now, calendar: .current) }
             await MainActor.run { [weak self] in
                 // A newer refresh started meanwhile, its result is the one to keep.
@@ -117,6 +117,26 @@ final class AppState: ObservableObject {
                 self.scanPulse.stop()
             }
         }
+    }
+
+    /// One log line per scan, to learn from real setups whether the scan design needs work.
+    nonisolated private static func measuredScan(
+        path: String, period: String, source: String
+    ) -> Result<[ProjectLog], ScanFailure> {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let outcome = DevcapBridge.scan(path: path, period: period, author: nil)
+        let milliseconds = Int(start.duration(to: clock.now) / .milliseconds(1))
+        let result: String
+        switch outcome {
+        case .success(let projects): result = "\(projects.count) projects"
+        case .failure: result = "failed"
+        }
+        // `notice` is persisted, `info` is not, and the numbers are collected over days.
+        scanLogger.notice(
+            "Scan \(source, privacy: .public): \(milliseconds) ms, period \(period, privacy: .public), \(result, privacy: .public)"
+        )
+        return outcome
     }
 
     private func apply(_ results: [ProjectLog], period: String, scanKey: String, now: Date) {
@@ -186,7 +206,7 @@ final class AppState: ObservableObject {
         exportTask = Task.detached { [scanPath] in
             var failure: ScanFailure?
             let payload = ExportService.buildPayload(ttlSeconds: Int(interval) + 60) { period in
-                switch DevcapBridge.scan(path: scanPath, period: period, author: nil) {
+                switch Self.measuredScan(path: scanPath, period: period, source: "export") {
                 case .success(let projects): return projects
                 case .failure(let error):
                     failure = error

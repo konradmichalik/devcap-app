@@ -121,6 +121,18 @@ xcodebuild test -project DevcapApp.xcodeproj -scheme DevcapApp -destination 'pla
 
 Add `-only-testing:DevcapAppTests/ActivityMetricsTests` to run one test class. CI runs the same tests on every push and pull request.
 
+## Scan performance
+
+Every scan logs one line under the `scan` category: source (`refresh` or `export`), duration, period and the number of projects with commits. An export scans each period it needs, so it writes several lines.
+
+```bash
+log stream --predicate 'subsystem == "com.konradmichalik.devcap" AND category == "scan"'
+```
+
+Console.app shows the same lines under the app's subsystem. The repository count is not logged because devcap-core returns only repositories with commits in the period.
+
+Measured numbers: none yet. Collect about a week on a real setup before changing the scan design (skipping refreshes during a scan, reusing the week scan for the export, skipping branches older than the window, deriving the periods from one `7d` scan), and record the numbers and the decision here.
+
 ## Brand assets
 
 The mark is a lowercase "d": a ring (the commit), a stem (the history) and a dot (the latest commit). It lives in a 64 unit space in `DevcapGlyph` (`Views/DevcapBrand.swift`) and is reused in two other places:

@@ -50,6 +50,37 @@ enum ActivityMetrics {
         return (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
     }
 
+    /// devcap-core resolves `7d` to a rolling 168 hours, which reaches into an eighth
+    /// calendar day. The chart shows seven calendar days, so cut the result to the same
+    /// window and let the total and the bars agree. Both go by the author date, so a commit
+    /// rebased into the window but written before it drops out, as it has no bar. A project's diff stat covers all its
+    /// commits and cannot be recomputed from the rest, so it is dropped when commits go.
+    static func trimmedToPeriod(
+        _ projects: [ProjectLog], period: String, now: Date, calendar: Calendar
+    ) -> [ProjectLog] {
+        guard period == "7d" else { return projects }
+        let days = Set(bucketDays(period: period, now: now, calendar: calendar))
+        let parser = ISO8601DateFormatter()
+        func isInWindow(_ commit: Commit) -> Bool {
+            parser.date(from: commit.timestamp).map { days.contains(calendar.startOfDay(for: $0)) } ?? false
+        }
+
+        return projects.compactMap { project in
+            let branches = project.branches.compactMap { branch -> BranchLog? in
+                let commits = branch.commits.filter(isInWindow)
+                guard !commits.isEmpty else { return nil }
+                let untouched = commits.count == branch.commits.count
+                return BranchLog(name: branch.name, url: branch.url, commits: commits,
+                                 diffStat: untouched ? branch.diffStat : nil)
+            }
+            guard !branches.isEmpty else { return nil }
+            let untouched = branches.map(\.commits.count) == project.branches.map(\.commits.count)
+            return ProjectLog(project: project.project, path: project.path, origin: project.origin,
+                              remoteUrl: project.remoteUrl, branches: branches,
+                              diffStat: untouched ? project.diffStat : nil)
+        }
+    }
+
     static func dailyCounts(_ projects: [ProjectLog], period: String, now: Date, calendar: Calendar) -> [Int] {
         let days = bucketDays(period: period, now: now, calendar: calendar)
         guard !days.isEmpty else { return [] }

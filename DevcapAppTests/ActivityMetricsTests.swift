@@ -171,4 +171,77 @@ final class ActivityMetricsTests: XCTestCase {
 
         XCTAssertEqual(fresh, ["/tmp/one", "/tmp/three"])
     }
+
+    // MARK: - trimmedToPeriod
+
+    func testSevenDaysKeepsOnlyCommitsFromTheSixDaysBeforeTodayOnward() {
+        let projects = [project("one", branches: [[
+            commit("in", "2026-10-08T00:00:00Z"),
+            commit("out", "2026-10-07T23:59:59Z"),
+        ]])]
+
+        let trimmed = ActivityMetrics.trimmedToPeriod(projects, period: "7d", now: date(Self.now), calendar: calendar)
+
+        XCTAssertEqual(trimmed.flatMap(\.branches).flatMap(\.commits).map(\.hash), ["in"])
+    }
+
+    func testSevenDaysTotalEqualsTheSumOfTheBars() {
+        let projects = [project("one", branches: [[
+            commit("a", "2026-10-14T09:00:00Z"),
+            commit("b", "2026-10-08T00:00:00Z"),
+            commit("c", "2026-10-07T20:00:00Z"),
+        ]])]
+
+        let trimmed = ActivityMetrics.trimmedToPeriod(projects, period: "7d", now: date(Self.now), calendar: calendar)
+        let bars = ActivityMetrics.dailyCounts(trimmed, period: "7d", now: date(Self.now), calendar: calendar)
+
+        XCTAssertEqual(bars.reduce(0, +), trimmed.reduce(0) { $0 + $1.totalCommits })
+        XCTAssertEqual(trimmed.reduce(0) { $0 + $1.totalCommits }, 2)
+    }
+
+    func testSevenDaysDropsCommitsDatedAfterToday() {
+        let projects = [project("one", branches: [[
+            commit("today", "2026-10-14T09:00:00Z"),
+            commit("future", "2026-10-15T00:00:00Z"),
+        ]])]
+
+        let trimmed = ActivityMetrics.trimmedToPeriod(projects, period: "7d", now: date(Self.now), calendar: calendar)
+
+        XCTAssertEqual(trimmed.flatMap(\.branches).flatMap(\.commits).map(\.hash), ["today"])
+    }
+
+    func testTrimmingDropsEmptyBranchesAndProjects() {
+        let projects = [
+            project("one", branches: [[commit("a", "2026-10-14T09:00:00Z")], [commit("old", "2026-10-01T09:00:00Z")]]),
+            project("two", branches: [[commit("older", "2026-10-02T09:00:00Z")]]),
+        ]
+
+        let trimmed = ActivityMetrics.trimmedToPeriod(projects, period: "7d", now: date(Self.now), calendar: calendar)
+
+        XCTAssertEqual(trimmed.map(\.id), ["/tmp/one"])
+        XCTAssertEqual(trimmed.first?.branches.count, 1)
+    }
+
+    func testTrimmingDropsTheDiffStatOfAProjectItChanged() {
+        let stat = DiffStat(filesChanged: 3, insertions: 10, deletions: 2)
+        let projects = [ProjectLog(
+            project: "one", path: "/tmp/one", origin: nil, remoteUrl: nil,
+            branches: [BranchLog(name: "b", url: nil,
+                                 commits: [commit("a", "2026-10-14T09:00:00Z"), commit("old", "2026-10-01T09:00:00Z")],
+                                 diffStat: stat)],
+            diffStat: stat)]
+
+        let trimmed = ActivityMetrics.trimmedToPeriod(projects, period: "7d", now: date(Self.now), calendar: calendar)
+
+        XCTAssertNil(trimmed.first?.diffStat)
+    }
+
+    func testOtherPeriodsAreLeftAlone() {
+        let projects = [project("one", branches: [[commit("old", "2026-10-01T09:00:00Z")]])]
+
+        for period in ["today", "yesterday", "week"] {
+            let trimmed = ActivityMetrics.trimmedToPeriod(projects, period: period, now: date(Self.now), calendar: calendar)
+            XCTAssertEqual(trimmed.map(\.id), ["/tmp/one"], period)
+        }
+    }
 }

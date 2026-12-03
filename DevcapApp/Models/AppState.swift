@@ -98,12 +98,15 @@ final class AppState: ObservableObject {
         isLoading = true
         scanPulse.start()
         let scanKey = "\(scanPath)|\(period)"
+        let now = Date()
         Task.detached { [scanPath, period] in
-            let results = DevcapBridge.scan(path: scanPath, period: period, author: nil)
+            let results = ActivityMetrics.trimmedToPeriod(
+                DevcapBridge.scan(path: scanPath, period: period, author: nil),
+                period: period, now: now, calendar: .current
+            )
             await MainActor.run { [weak self] in
                 // A newer refresh started meanwhile, its result is the one to keep.
                 guard let self, generation == self.refreshGeneration else { return }
-                let now = Date()
                 self.freshProjectIDs = self.freshness.fresh(in: results, key: scanKey)
                 if !self.freshProjectIDs.isEmpty && !self.isPopoverVisible {
                     self.hasUnseenChanges = true

@@ -76,6 +76,10 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      # Xcode checks that the bridging header exists before its pre-build script can create it.
+      - name: Build Rust FFI
+        run: cd devcap-ffi && cargo build --release
+
       - name: Generate Xcode project
         run: xcodegen generate
 
